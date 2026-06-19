@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniMajor Defense & PPT Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0F172A;
+    color: #E2E8F0;
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: #64748B;
+    margin-bottom: 28px;
+  }
+
+  .card {
+    background: #1E293B;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card h2 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #60A5FA;
+    margin-bottom: 16px;
+  }
+
+  /* Input form */
+  .chapters-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .chapter-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 80px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .chapter-label {
+    font-size: 13px;
+    color: #CBD5E1;
+    font-weight: 500;
+  }
+
+  .chapter-label span {
+    display: block;
+    font-size: 11px;
+    color: #475569;
+    font-weight: 400;
+  }
+
+  input[type="number"] {
+    background: #0F172A;
+    border: 1.5px solid #334155;
+    border-radius: 8px;
+    color: #F1F5F9;
+    font-size: 14px;
+    padding: 8px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="number"]:focus {
+    border-color: #2563EB;
+  }
+
+  .budget-label {
+    font-size: 12px;
+    color: #475569;
+    text-align: right;
+  }
+
+  .run-label-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 80px;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .run-label-row span {
+    font-size: 11px;
+    color: #475569;
+    text-align: center;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  button {
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  button:hover { opacity: 0.85; }
+
+  .btn-primary {
+    background: #2563EB;
+    color: #fff;
+    flex: 1;
+  }
+
+  .btn-clear {
+    background: #1E293B;
+    color: #94A3B8;
+    border: 1.5px solid #334155;
+  }
+
+  /* Results table */
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .results-table th {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748B;
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid #334155;
+  }
+
+  .results-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #1E293B;
+    vertical-align: middle;
+  }
+
+  .results-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .results-table .chapter-name {
+    font-weight: 600;
+    color: #E2E8F0;
+  }
+
+  .results-table .total-row td {
+    font-weight: 700;
+    color: #fff;
+    border-top: 1px solid #334155;
+    padding-top: 14px;
+  }
+
+  /* Run cells */
+  .run-cell {
+    text-align: center;
+    min-width: 60px;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .pill-ok    { background: #14532D; color: #4ADE80; }
+  .pill-warn  { background: #713F12; color: #FCD34D; }
+  .pill-over  { background: #7F1D1D; color: #FCA5A5; }
+  .pill-empty { color: #334155; font-size: 11px; }
+
+  .run-header {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #60A5FA;
+  }
+
+  .trend {
+    font-size: 11px;
+    margin-left: 4px;
+  }
+
+  .trend-up   { color: #F87171; }
+  .trend-down { color: #4ADE80; }
+  .trend-same { color: #94A3B8; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #475569;
+    font-size: 13px;
+  }
+
+  .total-bar {
+    margin-top: 20px;
+    padding: 16px 20px;
+    background: #0F172A;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .total-bar .label {
+    font-size: 13px;
+    color: #94A3B8;
+  }
+
+  .total-bar .value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .total-bar .status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 99px;
+  }
+
+  .run-count {
+    font-size: 12px;
+    color: #475569;
+    margin-top: 12px;
+    text-align: right;
+  }
+
+  /* PPT Slides tracking */
+  .slides-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .slide-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background: #0F172A;
+    border-radius: 8px;
+    border: 1.5px solid #334155;
+  }
+
+  .slide-item input[type="checkbox"] {
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+    accent-color: #2563EB;
+  }
+
+  .slide-item label {
+    flex: 1;
+    font-size: 13px;
+    color: #E2E8F0;
+    cursor: pointer;
+  }
+
+  .slide-item.done label {
+    color: #94A3B8;
+    text-decoration: line-through;
+  }
+
+  .slides-progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #334155;
+    font-size: 12px;
+    color: #64748B;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 6px;
+    background: #0F172A;
+    border-radius: 3px;
+    margin: 0 12px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2563EB, #06B6D4);
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+
+  /* Notes field */
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0F172A;
+    border: 1.5px solid #334155;
+    border-radius: 8px;
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 12px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus {
+    border-color: #2563EB;
+  }
+
+  .notes-label {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-bottom: 6px;
+  }
+
+  /* Data warning */
+  .data-warning {
+    background: #713F12;
+    border-left: 4px solid #F59E0B;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 11px;
+    color: #FCD34D;
+  }
+
+  /* Export button */
+  .btn-export {
+    background: #059669;
+    color: #fff;
+  }
+
+  @media (max-width: 600px) {
+    .chapter-row { grid-template-columns: 120px 1fr 60px; }
+    .slides-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<h1>🎓 Defense & PPT Tracker</h1>
+<p class="subtitle">Track your defense rehearsals and PPT slide progress. All data saved locally in your browser.</p>
+
+<!-- Data warning -->
+<div class="data-warning">
+  💡 <strong>Data stored locally:</strong> Your runs are saved in browser storage. Clearing browser data will delete history. Use the <strong>Export</strong> button to backup.
+</div>
+
+<!-- PPT Slides section -->
+<div class="card">
+  <h2>📊 PPT Slides Progress</h2>
+  <div class="slides-grid" id="slidesGrid"></div>
+  <div class="slides-progress">
+    <span id="slidesCount">0/0 slides</span>
+    <div class="progress-bar">
+      <div class="progress-fill" id="slidesProgressFill" style="width: 0%"></div>
+    </div>
+    <span id="slidesPercent">0%</span>
+  </div>
+</div>
+
+<!-- Input card -->
+<div class="card">
+  <h2>New Rehearsal Run</h2>
+  <div class="run-label-row">
+    <span></span>
+    <span>Your time (seconds)</span>
+    <span>Budget</span>
+  </div>
+  <div class="chapters-grid" id="chaptersGrid"></div>
+  
+  <div class="notes-label">Notes (optional)</div>
+  <textarea id="runNotes" placeholder="e.g., Stumbled on Results section, need to practice transitions..." rows="2"></textarea>
+  
+  <div class="btn-row">
+    <button class="btn-primary" onclick="saveRun()">💾 Save This Run</button>
+    <button class="btn-clear" onclick="clearInputs()">Clear</button>
+  </div>
+</div>
+
+<!-- History card -->
+<div class="card">
+  <h2>Run History</h2>
+  <div style="margin-bottom: 12px;">
+    <button class="btn-export" onclick="exportData()">📥 Export Data (JSON)</button>
+  </div>
+  <div id="historyContainer"><div class="empty-state">No runs saved yet. Enter your first rehearsal above.</div></div>
+</div>
+
+<script>
+const CHAPTERS = [
+  { name: "Introduction",      budget: 60  },
+  { name: "Background",        budget: 50  },
+  { name: "Literature Review", budget: 60  },
+  { name: "Methodology",       budget: 530 },
+  { name: "Results",           budget: 130 },
+  { name: "Conclusion",        budget: 50  },
+  { name: "Future Work",       budget: 40  },
+];
+
+const SLIDES = [
+  "Intro slides",
+  "Background",
+  "Literature",
+  "Methodology setup",
+  "Data collection",
+  "Analysis methods",
+  "Results charts",
+  "Results discussion",
+  "Conclusion summary",
+  "Future work",
+  "Q&A slides",
+];
+
+const TOTAL_BUDGET = CHAPTERS.reduce((s,c) => s + c.budget, 0); // 920
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('defenseRuns') || '[]'); } catch { return []; }
+}
+
+function saveHistory(h) {
+  localStorage.setItem('defenseRuns', JSON.stringify(h));
+}
+
+function getSlides() {
+  try { return JSON.parse(localStorage.getItem('defensePPT') || '{}'); } catch { return {}; }
+}
+
+function saveSlides(s) {
+  localStorage.setItem('defensePPT', JSON.stringify(s));
+}
+
+function buildSlides() {
+  const grid = document.getElementById('slidesGrid');
+  const slides = getSlides();
+  grid.innerHTML = '';
+  SLIDES.forEach(slide => {
+    const isDone = slides[slide] === true;
+    const item = document.createElement('div');
+    item.className = 'slide-item' + (isDone ? ' done' : '');
+    const id = 'slide_' + slide.replace(/\s+/g, '_');
+    item.innerHTML = `
+      <input type="checkbox" id="${id}" ${isDone ? 'checked' : ''} onchange="toggleSlide('${slide}')">
+      <label for="${id}">${slide}</label>
+    `;
+    grid.appendChild(item);
+  });
+  updateSlidesProgress();
+}
+
+function toggleSlide(slide) {
+  const slides = getSlides();
+  slides[slide] = !slides[slide];
+  saveSlides(slides);
+  buildSlides();
+}
+
+function updateSlidesProgress() {
+  const slides = getSlides();
+  const done = Object.values(slides).filter(v => v === true).length;
+  const total = SLIDES.length;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('slidesCount').textContent = `${done}/${total} slides`;
+  document.getElementById('slidesPercent').textContent = `${pct}%`;
+  document.getElementById('slidesProgressFill').style.width = pct + '%';
+}
+
+function buildInputs() {
+  const grid = document.getElementById('chaptersGrid');
+  grid.innerHTML = '';
+  CHAPTERS.forEach((ch, i) => {
+    const row = document.createElement('div');
+    row.className = 'chapter-row';
+    row.innerHTML = `
+      <div class="chapter-label">${ch.name}</div>
+      <input type="number" id="inp_${i}" min="0" max="999" placeholder="e.g. 85">
+      <div class="budget-label">${ch.budget}s</div>
+    `;
+    grid.appendChild(row);
+  });
+}
+
+function clearInputs() {
+  CHAPTERS.forEach((_, i) => {
+    const el = document.getElementById(`inp_${i}`);
+    if (el) el.value = '';
+  });
+  document.getElementById('runNotes').value = '';
+}
+
+function saveRun() {
+  const times = CHAPTERS.map((_, i) => {
+    const val = parseInt(document.getElementById(`inp_${i}`).value);
+    return isNaN(val) ? null : val;
+  });
+
+  if (times.every(t => t === null)) {
+    alert('Please enter at least one time before saving.');
+    return;
+  }
+
+  const history = getHistory();
+  const runNum = history.length + 1;
+  const timestamp = new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+  const notes = document.getElementById('runNotes').value.trim();
+  history.push({ run: runNum, timestamp, times, notes });
+  saveHistory(history);
+  clearInputs();
+  renderHistory();
+  renderChart();
+}
+
+function deleteRun(index) {
+  if (!confirm('Delete this run?')) return;
+  const history = getHistory();
+  history.splice(index, 1);
+  history.forEach((r, i) => r.run = i + 1);
+  saveHistory(history);
+  renderHistory();
+  renderChart();
+}
+
+function exportData() {
+  const history = getHistory();
+  const slides = getSlides();
+  const data = {
+    exportDate: new Date().toISOString(),
+    defenseRuns: history,
+    pptProgress: slides,
+  };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `defense-tracker-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function fmtSec(s) {
+  if (s === null) return '—';
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m > 0 ? `${m}m ${sec}s` : `${s}s`;
+}
+
+function pill(actual, budget) {
+  if (actual === null) return `<span class="pill-empty">—</span>`;
+  const diff = actual - budget;
+  if (diff <= 0) return `<span class="pill pill-ok">+${Math.abs(diff)}s</span>`;
+  if (diff <= 20) return `<span class="pill pill-warn">-${diff}s</span>`;
+  return `<span class="pill pill-over">-${diff}s</span>`;
+}
+
+function trend(history, runIdx, chapIdx) {
+  if (runIdx === 0) return '';
+  const prev = history[runIdx - 1].times[chapIdx];
+  const curr = history[runIdx].times[chapIdx];
+  if (prev === null || curr === null) return '';
+  const diff = curr - prev;
+  if (diff < 0) return `<span class="trend trend-down">▼${Math.abs(diff)}s</span>`;
+  if (diff > 0) return `<span class="trend trend-up">▲${diff}s</span>`;
+  return `<span class="trend trend-same">—</span>`;
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const container = document.getElementById('historyContainer');
+
+  if (history.length === 0) {
+    container.innerHTML = '<div class="empty-state">No runs saved yet. Enter your first rehearsal above.</div>';
+    return;
+  }
+
+  // Build table
+  let html = `<table class="results-table"><thead><tr>
+    <th>Chapter</th>
+    <th>Budget</th>`;
+
+  history.forEach(r => {
+    html += `<th class="run-header">Run ${r.run}<br><span style="font-weight:400;color:#475569">${r.timestamp}</span></th>`;
+  });
+
+  html += `</tr></thead><tbody>`;
+
+  CHAPTERS.forEach((ch, ci) => {
+    html += `<tr><td class="chapter-name">${ch.name}</td><td style="color:#475569">${ch.budget}s</td>`;
+    history.forEach((r, ri) => {
+      const t = r.times[ci];
+      html += `<td class="run-cell">${t !== null ? fmtSec(t) : '—'} ${pill(t, ch.budget)}${trend(history, ri, ci)}</td>`;
+    });
+    html += `</tr>`;
+  });
+
+  // Total row
+  html += `<tr class="total-row"><td>TOTAL</td><td>${TOTAL_BUDGET}s</td>`;
+  history.forEach((r, ri) => {
+    const total = r.times.reduce((s, t) => s + (t || 0), 0);
+    const allFilled = r.times.every(t => t !== null);
+    const diff = total - TOTAL_BUDGET;
+    const status = !allFilled ? '' : diff <= 0
+      ? `<span class="pill pill-ok">✅</span>`
+      : diff <= 30
+      ? `<span class="pill pill-warn">⚠️</span>`
+      : `<span class="pill pill-over">❌</span>`;
+
+    // trend vs prev run
+    let trendHtml = '';
+    if (ri > 0) {
+      const prevTotal = history[ri-1].times.reduce((s,t) => s+(t||0),0);
+      const d = total - prevTotal;
+      if (d < 0) trendHtml = `<span class="trend trend-down">▼${Math.abs(d)}s</span>`;
+      else if (d > 0) trendHtml = `<span class="trend trend-up">▲${d}s</span>`;
+    }
+
+    html += `<td class="run-cell"><strong>${fmtSec(total)}</strong> ${status}${trendHtml}</td>`;
+  });
+
+  html += `</tr></tbody></table>`;
+
+  // Delete buttons row
+  html += `<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap">`;
+  history.forEach((r, i) => {
+    html += `<button class="btn-clear" style="font-size:11px;padding:5px 10px" onclick="deleteRun(${i})">Delete Run ${r.run}</button>`;
+  });
+  html += `</div>`;
+
+  // Notes section
+  const runsWithNotes = history.filter(r => r.notes && r.notes.length > 0);
+  if (runsWithNotes.length > 0) {
+    html += `<div style="margin-top:16px;padding-top:16px;border-top:1px solid #334155">`;
+    html += `<div style="font-size:12px;color:#60A5FA;margin-bottom:8px;font-weight:600">📝 Run Notes</div>`;
+    runsWithNotes.forEach(r => {
+      html += `<div style="margin-bottom:8px;padding:8px;background:#0F172A;border-radius:6px;font-size:12px">
+        <div style="color:#64748B;margin-bottom:4px">Run ${r.run} (${r.timestamp})</div>
+        <div style="color:#E2E8F0">${r.notes}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<div class="run-count">${history.length} run${history.length !== 1 ? 's' : ''} recorded</div>`;
+
+  container.innerHTML = html;
+}
+
+let chartInstance = null;
+
+function renderChart() {
+  const history = getHistory();
+  const canvas = document.getElementById('progressChart');
+  const card = document.getElementById('chartCard');
+
+  if (history.length < 1) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+
+  const totals = history.map(r => r.times.reduce((s, t) => s + (t || 0), 0));
+  const labels = history.map(r => 'Run ' + r.run);
+  
+  // Chapter trends data
+  const chapterDatasets = CHAPTERS.map((ch, idx) => ({
+    label: ch.name,
+    data: history.map(r => r.times[idx]),
+    borderColor: `hsl(${idx * 30}, 70%, 60%)`,
+    backgroundColor: `hsla(${idx * 30}, 70%, 60%, 0.1)`,
+    borderWidth: 2,
+    tension: 0.3,
+    fill: false,
+    pointRadius: 4,
+    pointBackgroundColor: `hsl(${idx * 30}, 70%, 60%)`,
+  }));
+
+  if (chartInstance) {
+    chartInstance.destroy();
+  }
+
+  chartInstance = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Total Time',
+          data: totals,
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37, 99, 235, 0.1)',
+          borderWidth: 3,
+          tension: 0.4,
+          fill: true,
+          pointRadius: 6,
+          pointBackgroundColor: '#2563EB',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          yAxisID: 'y',
+        },
+        {
+          label: 'Budget (920s)',
+          data: Array(history.length).fill(TOTAL_BUDGET),
+          borderColor: '#059669',
+          borderDash: [5, 5],
+          borderWidth: 2,
+          fill: false,
+          pointRadius: 0,
+          yAxisID: 'y',
+        },
+        {
+          label: 'Warning (1150s)',
+          data: Array(history.length).fill(1150),
+          borderColor: '#F59E0B',
+          borderDash: [5, 5],
+          borderWidth: 2,
+          fill: false,
+          pointRadius: 0,
+          yAxisID: 'y',
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          labels: {
+            color: '#E2E8F0',
+            font: { size: 12, weight: 'normal' },
+            padding: 15,
+            usePointStyle: true,
+          }
+        },
+        tooltip: {
+          backgroundColor: '#1E293B',
+          titleColor: '#E2E8F0',
+          bodyColor: '#CBD5E1',
+          borderColor: '#334155',
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            afterLabel: function(context) {
+              if (context.datasetIndex === 0) {
+                const total = context.parsed.y;
+                const diff = total - TOTAL_BUDGET;
+                return `Diff: ${diff > 0 ? '+' : ''}${diff}s`;
+              }
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          type: 'linear',
+          position: 'left',
+          beginAtZero: false,
+          min: Math.min(...totals, TOTAL_BUDGET) - 100,
+          max: Math.max(...totals, 1200),
+          ticks: {
+            color: '#64748B',
+            callback: function(v) { return v + 's'; }
+          },
+          grid: {
+            color: '#334155',
+            drawBorder: false,
+          }
+        },
+        x: {
+          ticks: {
+            color: '#64748B',
+          },
+          grid: {
+            display: false,
+            drawBorder: false,
+          }
+        }
+      }
+    }
+  });
+}
+
+// Init
+buildInputs();
+buildSlides();
+renderHistory();
+renderChart();
+</script>
+
+<!-- Chart card -->
+<div class="card" id="chartCard" style="display:none">
+  <h2>📈 Progress Chart — Total Time Per Run</h2>
+  <div style="position:relative;height:350px;margin-top:8px">
+    <canvas id="progressChart"></canvas>
+  </div>
+</div>
+
+</body>
+</html>
